@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a0a0f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>OrteZA Smart</title>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-title" content="OrteZA">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg:    #08080e;
+    --bg2:   #101018;
+    --bg3:   #181824;
+    --surf:  #1c1c2a;
+    --bord:  rgba(255,255,255,0.09);
+    --bord2: rgba(255,255,255,0.16);
+    --text:  #f0f0f8;
+    --text2: #a0a0bc;
+    --text3: #55556a;
+    --green: #1ddd78;
+    --green2:#0a5c35;
+    --gdim:  rgba(29,221,120,0.13);
+    --red:   #ff3f52;
+    --red2:  #7a1520;
+    --rdim:  rgba(255,63,82,0.13);
+    --amber: #ffb020;
+    --adim:  rgba(255,176,32,0.13);
+    --blue:  #4a9eff;
+    --acc:   #7c6fff;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    padding-bottom: 3rem;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    padding: 3.2rem 1.4rem 1.2rem;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+  .app-title {
+    font-size: 32px;
+    font-weight: 300;
+    letter-spacing: -0.5px;
+    line-height: 1;
+  }
+  .app-title span { font-weight: 700; color: var(--acc); }
+  .app-sub {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    color: var(--text3);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-top: 5px;
+  }
+  .dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--text3);
+    margin-top: 10px;
+    transition: all 0.4s;
+  }
+  .dot.on  { background: var(--green); box-shadow: 0 0 10px var(--green); animation: pdot 2s infinite; }
+  .dot.err { background: var(--red);   box-shadow: 0 0 10px var(--red); }
+  @keyframes pdot { 0%,100%{opacity:1}50%{opacity:.4} }
+
+  /* ── CONNECT ── */
+  .conn-wrap { padding: 0 1.4rem 1.4rem; }
+  .btn-conn {
+    width: 100%;
+    padding: 15px;
+    background: var(--surf);
+    border: 0.5px solid var(--bord2);
+    border-radius: 14px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .btn-conn:active { transform: scale(0.98); }
+  .btn-conn.on { border-color: var(--green2); background: var(--gdim); color: var(--green); }
+  .btn-conn svg { width:18px; height:18px; }
+
+  /* ── BANNER ── */
+  .banner {
+    margin: 0 1.4rem 1.4rem;
+    padding: 22px 20px;
+    border-radius: 18px;
+    background: var(--surf);
+    border: 0.5px solid var(--bord);
+    transition: all 0.5s;
+    position: relative; overflow: hidden;
+  }
+  .banner::before {
+    content:''; position:absolute; inset:0; border-radius:18px;
+    opacity:0; transition:opacity .5s;
+  }
+  .banner.ok  { border-color:var(--green2); background:var(--gdim); }
+  .banner.ok::before  { background:radial-gradient(ellipse at 50% 0%, rgba(29,221,120,.1),transparent 65%); opacity:1; }
+  .banner.bad { border-color:var(--red2);   background:var(--rdim);  animation: shk .3s; }
+  .banner.bad::before { background:radial-gradient(ellipse at 50% 0%, rgba(255,63,82,.12),transparent 65%); opacity:1; }
+  @keyframes shk { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+
+  .b-lbl {
+    font-size: 12px;
+    font-family: 'DM Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text3);
+    margin-bottom: 6px;
+  }
+  .b-status {
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--text2);
+    transition: color .4s;
+    line-height: 1.1;
+  }
+  .b-status.ok  { color: var(--green); }
+  .b-status.bad { color: var(--red); }
+  .b-timer {
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    color: var(--text3);
+    margin-top: 5px;
+    min-height: 20px;
+    transition: color .4s;
+  }
+  .b-timer.active { color: var(--amber); }
+
+  /* ── MAIN GRID: spine left, right col ── */
+  .mgrid {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 12px;
+    padding: 0 1.4rem 1.4rem;
+    align-items: start;
+  }
+
+  /* ── SPINE CARD ── */
+  .spine-card {
+    background: var(--surf);
+    border: 0.5px solid var(--bord);
+    border-radius: 18px;
+    padding: 16px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .card-lbl {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text3);
+    margin-bottom: 16px;
+    align-self: flex-start;
+  }
+
+  /* spine figure */
+  .spine-fig {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    width: 100%;
+  }
+
+  .seg {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    transition: transform .5s cubic-bezier(.4,0,.2,1);
+    position: relative;
+  }
+
+  .vrow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* vertebra */
+  .v {
+    width: 44px; height: 20px;
+    border-radius: 6px;
+    background: var(--bg3);
+    border: 1px solid var(--bord2);
+    transition: all .4s;
+  }
+  /* sensor vertebra — bigger, dot indicator */
+  .v.sens {
+    width: 52px; height: 25px;
+    border-radius: 7px;
+    position: relative;
+  }
+  .v.sens::after {
+    content:'';
+    position: absolute;
+    right: -5px; top: 50%;
+    transform: translateY(-50%);
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--text3);
+    transition: all .4s;
+  }
+  .v.sens.ok::after  { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .v.sens.bad::after { background: var(--red);   box-shadow: 0 0 8px var(--red); animation: blink .8s infinite; }
+  @keyframes blink { 0%,100%{opacity:1}50%{opacity:.25} }
+
+  .v.ok  { background: rgba(29,221,120,.2); border-color: rgba(29,221,120,.5); }
+  .v.bad { background: rgba(255,63,82,.2);  border-color: rgba(255,63,82,.5); }
+
+  /* dummy vertebra */
+  .v.dummy {
+    width: 36px; height: 16px;
+    border-radius: 4px;
+    opacity: 0.55;
+  }
+
+  /* disc */
+  .disc {
+    width: 32px; height: 7px;
+    border-radius: 3px;
+    background: var(--bg2);
+    border: 0.5px solid var(--bord);
+    margin: 2px 0;
+    transition: all .4s;
+  }
+  .disc.ok  { background: rgba(29,221,120,.12); }
+  .disc.bad { background: rgba(255,63,82,.12); }
+
+  /* sacral capsule — larger */
+  .sacral {
+    width: 62px; height: 34px;
+    border-radius: 10px;
+    background: var(--bg3);
+    border: 1px solid var(--bord2);
+    margin-top: 3px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all .4s;
+    position: relative;
+  }
+  .sacral-lbl-inside {
+    font-size: 9px;
+    font-family: 'DM Mono', monospace;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .sacral.ok  { border-color: rgba(29,221,120,.4); }
+  .sacral.bad { border-color: rgba(255,63,82,.4); }
+
+  /* sensor side label */
+  .slbl {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    color: var(--text3);
+    white-space: nowrap;
+    transition: color .4s;
+    min-width: 24px;
+  }
+  .slbl.ok  { color: var(--green); }
+  .slbl.bad { color: var(--red); }
+
+  /* ── RIGHT COLUMN ── */
+  .right-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* metrics card */
+  .metrics-card {
+    background: var(--surf);
+    border: 0.5px solid var(--bord);
+    border-radius: 18px;
+    padding: 16px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .m-row { display: flex; flex-direction: column; gap: 5px; }
+  .m-name {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text2);
+  }
+  .m-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--text2);
+    line-height: 1;
+    transition: color .4s;
+  }
+  .m-val.ok  { color: var(--green); }
+  .m-val.bad { color: var(--red); }
+  .m-unit { font-size: 13px; color: var(--text3); }
+  .m-bar-bg {
+    height: 5px;
+    background: var(--bg3);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .m-bar {
+    height: 100%;
+    border-radius: 3px;
+    width: 0%;
+    transition: width .5s cubic-bezier(.4,0,.2,1), background .4s;
+    background: var(--text3);
+  }
+  .m-bar.ok   { background: var(--green); }
+  .m-bar.warn { background: var(--amber); }
+  .m-bar.bad  { background: var(--red); }
+  .m-div { height: 0.5px; background: var(--bord); }
+
+  /* score card — half width right col */
+  .score-card {
+    background: var(--surf);
+    border: 0.5px solid var(--bord);
+    border-radius: 18px;
+    padding: 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .ring-wrap {
+    position: relative;
+    width: 64px; height: 64px;
+    flex-shrink: 0;
+  }
+  .ring-wrap svg { width:64px; height:64px; }
+  .ring-num {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 15px; font-weight: 500;
+    color: var(--text);
+    transition: color .4s;
+  }
+  .score-info { flex: 1; min-width: 0; }
+  .score-title {
+    font-size: 13px; font-weight: 500;
+    color: var(--text); margin-bottom: 3px;
+  }
+  .score-desc {
+    font-size: 11px; color: var(--text2);
+    line-height: 1.5;
+  }
+
+  /* ── SESSION CARD ── */
+  .sess-card {
+    margin: 0 1.4rem 1.4rem;
+    background: var(--surf);
+    border: 0.5px solid var(--bord);
+    border-radius: 18px;
+    padding: 16px;
+  }
+  .sess-hdr {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .sess-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .stat-box {
+    background: var(--bg3);
+    border-radius: 12px;
+    padding: 12px 8px;
+    text-align: center;
+  }
+  .sv {
+    font-family: 'DM Mono', monospace;
+    font-size: 20px; font-weight: 500;
+    color: var(--text); display: block;
+  }
+  .sl {
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text3); display: block;
+    margin-top: 3px;
+  }
+  .h-lbl {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text3);
+    margin-bottom: 8px;
+  }
+  .h-bars {
+    display: flex; align-items: flex-end;
+    gap: 2px; height: 44px;
+  }
+  .hb {
+    flex: 1; border-radius: 2px 2px 0 0;
+    min-height: 4px; background: var(--bg3);
+    transition: all .4s;
+  }
+  .hb.ok     { background: var(--green2); }
+  .hb.bad    { background: var(--red2); }
+  .hb.active { background: var(--amber); }
+
+  /* ── ALERT FLASH ── */
+  .flash {
+    position: fixed; top:0; left:0; right:0;
+    padding: 16px 20px;
+    background: var(--red);
+    color: #fff;
+    font-size: 15px; font-weight: 600;
+    text-align: center;
+    transform: translateY(-100%);
+    transition: transform .3s;
+    z-index: 200;
+    letter-spacing: 0.02em;
+  }
+  .flash.show { transform: translateY(0); }
+
+  /* ── WAITING ── */
+  .waiting {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 4rem 2rem; text-align: center; gap: 14px;
+  }
+  .wait-ico {
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    background: var(--surf);
+    border: 0.5px solid var(--bord);
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 8px;
+  }
+  .wait-t { font-size: 20px; font-weight: 500; }
+  .wait-s { font-size: 14px; color: var(--text2); line-height: 1.6; }
+
+  /* ── INSTALL HINT ── */
+  .install {
+    margin: 0 1.4rem;
+    padding: 13px 14px;
+    background: rgba(74,158,255,.1);
+    border: 0.5px solid rgba(74,158,255,.22);
+    border-radius: 12px;
+    font-size: 13px;
+    color: var(--blue);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .install svg { width:17px; height:17px; flex-shrink:0; }
+
+  .hidden { display: none !important; }
+
+  .reset-btn {
+    font-size: 12px;
+    font-family: 'DM Mono', monospace;
+    color: var(--text3);
+    background: none; border: none;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 4px 8px;
+  }
+  .reset-btn:active { color: var(--text2); }
+</style>
+</head>
+<body>
+
+<div class="flash" id="flash">⚠ Poziție incorectă detectată!</div>
+
+<!-- HEADER -->
+<div class="header">
+  <div>
+    <div class="app-title">Orte<span>ZA</span></div>
+    <div class="app-sub">Monitor postural · v2.0</div>
+  </div>
+  <div class="dot" id="dot"></div>
+</div>
+
+<!-- CONNECT -->
+<div class="conn-wrap">
+  <button class="btn-conn" id="btnConn" onclick="toggleConn()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <path d="M8.5 8.5L4 4m0 0v4m0-4h4M15.5 8.5L20 4m0 0v4m0-4h-4M8.5 15.5L4 20m0 0v-4m0 4h4M15.5 15.5L20 20m0 0v-4m0 4h-4"/>
+    </svg>
+    <span id="btnTxt">Conectare Bluetooth</span>
+  </button>
+</div>
+
+<!-- WAITING -->
+<div class="waiting" id="waiting">
+  <div class="wait-ico">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="1.5">
+      <path d="M8.5 8.5L4 4m0 0v4m0-4h4M15.5 8.5L20 4m0 0v4m0-4h-4M8.5 15.5L4 20m0 0v-4m0 4h4M15.5 15.5L20 20m0 0v-4m0 4h-4"/>
+    </svg>
+  </div>
+  <div class="wait-t">În așteptare</div>
+  <div class="wait-s">Conectează orteza inteligentă<br>prin Bluetooth pentru a începe.</div>
+</div>
+
+<!-- MAIN -->
+<div id="main" class="hidden">
+
+  <!-- BANNER -->
+  <div class="banner" id="banner">
+    <div class="b-lbl">Status postural curent</div>
+    <div class="b-status" id="bStatus">— în așteptare —</div>
+    <div class="b-timer" id="bTimer"></div>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="mgrid">
+
+    <!-- SPINE -->
+    <div class="spine-card">
+      <div class="card-lbl">Coloana</div>
+      <div class="spine-fig">
+
+        <!-- S4 — C7/T1 -->
+        <div class="seg" id="seg0">
+          <div class="vrow">
+            <div style="display:flex;flex-direction:column;align-items:center">
+              <div class="v sens" id="vS4"></div>
+              <div class="disc" id="d0"></div>
+              <div class="v dummy" id="vD1"></div>
+              <div class="disc" id="d1"></div>
+            </div>
+            <div class="slbl" id="lblS4">C7</div>
+          </div>
+        </div>
+
+        <!-- S6 — T7 -->
+        <div class="seg" id="seg1">
+          <div class="vrow">
+            <div style="display:flex;flex-direction:column;align-items:center">
+              <div class="v sens" id="vS6"></div>
+              <div class="disc" id="d2"></div>
+              <div class="v dummy" id="vD2"></div>
+              <div class="disc" id="d3"></div>
+            </div>
+            <div class="slbl" id="lblS6">T7</div>
+          </div>
+        </div>
+
+        <!-- S7 — L3 -->
+        <div class="seg" id="seg2">
+          <div class="vrow">
+            <div style="display:flex;flex-direction:column;align-items:center">
+              <div class="v sens" id="vS7"></div>
+              <div class="disc" id="d4"></div>
+              <div class="v dummy" id="vD3"></div>
+              <div class="disc" id="d5"></div>
+            </div>
+            <div class="slbl" id="lblS7">L3</div>
+          </div>
+        </div>
+
+        <!-- SACRAL CAPSULE -->
+        <div class="sacral" id="sacral">
+          <span class="sacral-lbl-inside">Sacral</span>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div class="right-col">
+
+      <!-- METRICS -->
+      <div class="metrics-card">
+        <div class="card-lbl" style="margin-bottom:0">Deviații</div>
+
+        <div class="m-row">
+          <div class="m-name">Sagital · Sup</div>
+          <div class="m-val" id="vSS">—<span class="m-unit"></span></div>
+          <div class="m-bar-bg"><div class="m-bar" id="bSS"></div></div>
+        </div>
+
+        <div class="m-div"></div>
+
+        <div class="m-row">
+          <div class="m-name">Sagital · Inf</div>
+          <div class="m-val" id="vSI">—<span class="m-unit"></span></div>
+          <div class="m-bar-bg"><div class="m-bar" id="bSI"></div></div>
+        </div>
+
+        <div class="m-div"></div>
+
+        <div class="m-row">
+          <div class="m-name">Frontal</div>
+          <div class="m-val" id="vFR">—<span class="m-unit"></span></div>
+          <div class="m-bar-bg"><div class="m-bar" id="bFR"></div></div>
+        </div>
+      </div>
+
+      <!-- SCORE -->
+      <div class="score-card">
+        <div class="ring-wrap">
+          <svg viewBox="0 0 64 64">
+            <circle cx="32" cy="32" r="24" fill="none" stroke="var(--bg3)" stroke-width="5.5"/>
+            <circle cx="32" cy="32" r="24" fill="none" stroke="var(--green)" stroke-width="5.5"
+              stroke-linecap="round"
+              stroke-dasharray="150.8"
+              stroke-dashoffset="150.8"
+              transform="rotate(-90 32 32)"
+              id="arc"
+              style="transition:stroke-dashoffset 1s, stroke .4s;"/>
+          </svg>
+          <div class="ring-num" id="ringNum">—</div>
+        </div>
+        <div class="score-info">
+          <div class="score-title">Scor sesiune</div>
+          <div class="score-desc" id="scoreDesc">Conectează orteza.</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SESSION -->
+  <div class="sess-card">
+    <div class="sess-hdr">
+      <div class="card-lbl" style="margin-bottom:0">Sesiune activă</div>
+      <button class="reset-btn" onclick="resetSess()">Reset</button>
+    </div>
+    <div class="sess-stats">
+      <div class="stat-box">
+        <span class="sv" id="stDur">0:00</span>
+        <span class="sl">Durată</span>
+      </div>
+      <div class="stat-box">
+        <span class="sv" id="stCorr" style="color:var(--green)">0%</span>
+        <span class="sl">Corect</span>
+      </div>
+      <div class="stat-box">
+        <span class="sv" id="stAl" style="color:var(--red)">0</span>
+        <span class="sl">Alerte</span>
+      </div>
+    </div>
+    <div class="h-lbl">Ultimele 40 citiri</div>
+    <div class="h-bars" id="hBars"></div>
+  </div>
+
+</div>
+
+<!-- INSTALL -->
+<div class="install hidden" id="installHint">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+    <path d="M12 16l-4-4h3V4h2v8h3l-4 4zM4 20h16"/>
+  </svg>
+  Instalează: Meniu Chrome → "Adaugă pe ecranul principal"
+</div>
+
+<script>
+const SVC  = '0000ffe0-0000-1000-8000-00805f9b34fb';
+const CHAR = '0000ffe1-0000-1000-8000-00805f9b34fb';
+const PRAG = 5;
+
+let dev=null, ch=null, conn=false;
+let sessStart=null, totalR=0, corrR=0, alerts=0;
+let badT=null, hist=[], timer=null;
+let buf='';
+
+const $ = id => document.getElementById(id);
+
+async function toggleConn() {
+  if (conn) { dev && dev.gatt.connected && dev.gatt.disconnect(); }
+  else await doConnect();
+}
+
+async function doConnect() {
+  if (!navigator.bluetooth) { alert('Necesită Chrome pe Android cu Web Bluetooth activat.'); return; }
+  try {
+    $('btnTxt').textContent = 'Se conectează...';
+    dev = await navigator.bluetooth.requestDevice({
+      filters: [{name:'Orteza_Smart_BNO'}],
+      optionalServices: [SVC]
+    });
+    dev.addEventListener('gattserverdisconnected', onDisc);
+    const srv = await dev.gatt.connect();
+    const svc = await srv.getPrimaryService(SVC);
+    ch  = await svc.getCharacteristic(CHAR);
+    await ch.startNotifications();
+    ch.addEventListener('characteristicvaluechanged', onData);
+    onConn();
+  } catch(e) {
+    $('btnTxt').textContent = 'Conectare Bluetooth';
+    if (e.name !== 'NotFoundError') alert('Eroare: ' + e.message);
+  }
+}
+
+function onConn() {
+  conn = true;
+  $('dot').className = 'dot on';
+  $('btnConn').className = 'btn-conn on';
+  $('btnTxt').textContent = 'Deconectare';
+  $('waiting').classList.add('hidden');
+  $('main').classList.remove('hidden');
+  $('installHint').classList.remove('hidden');
+  sessStart = Date.now();
+  timer = setInterval(tickTimer, 1000);
+  initBars();
+}
+
+function onDisc() {
+  conn = false; ch = null;
+  $('dot').className = 'dot err';
+  $('btnConn').className = 'btn-conn';
+  $('btnTxt').textContent = 'Conectare Bluetooth';
+  clearInterval(timer);
+}
+
+function onData(e) {
+  buf += new TextDecoder().decode(e.target.value);
+  const lines = buf.split('\n');
+  buf = lines.pop();
+  for (const l of lines) {
+    const p = l.trim().split(',');
+    if (p.length === 4) {
+      const [ss,si,fr,b] = p.map(Number);
+      if (!isNaN(ss)) updateUI(ss, si, fr, b===1);
+    }
+  }
+}
+
+function updateUI(ss, si, fr, bad) {
+  totalR++; if (!bad) corrR++;
+
+  setMetric('SS', ss); setMetric('SI', si); setMetric('FR', fr);
+
+  // Banner
+  const bn = $('banner'), bst = $('bStatus'), btm = $('bTimer');
+  if (bad) {
+    if (!badT) badT = Date.now();
+    bn.className = 'banner bad';
+    bst.className = 'b-status bad';
+    bst.textContent = 'Poziție Incorectă';
+    const sec = Math.floor((Date.now()-badT)/1000);
+    btm.className = 'b-timer active';
+    btm.textContent = sec > 0 ? `Incorect de ${sec}s` : '';
+    if (sec === 4) { alerts++; $('stAl').textContent = alerts; showFlash(); }
+  } else {
+    badT = null;
+    bn.className = 'banner ok';
+    bst.className = 'b-status ok';
+    bst.textContent = 'Poziție Corectă';
+    btm.className = 'b-timer';
+    btm.textContent = '';
+  }
+
+  // Spine
+  const topB = ss > PRAG, midB = si > PRAG, latB = fr > PRAG;
+  const c = b => b ? 'bad' : 'ok';
+  $('vS4').className = 'v sens ' + c(topB||latB);
+  $('vS6').className = 'v sens ' + c(topB||midB);
+  $('vS7').className = 'v sens ' + c(midB||latB);
+  ['vD1','vD2','vD3'].forEach(id => $(id).className = 'v dummy ' + c(bad));
+  ['d0','d1','d2','d3','d4','d5'].forEach(id => $(id).className = 'disc ' + c(bad));
+  $('sacral').className = 'sacral ' + c(bad);
+
+  // Tilt animation
+  const t0 = Math.min(ss*.8, 8), t1 = Math.min(si*.8, 8);
+  $('seg0').style.transform = bad ? `translateX(${t0*.6}px)` : 'translateX(0)';
+  $('seg1').style.transform = bad ? `translateX(${(t0+t1)*.4}px)` : 'translateX(0)';
+
+  // Labels
+  $('lblS4').className = 'slbl ' + c(topB||latB);
+  $('lblS6').className = 'slbl ' + c(topB||midB);
+  $('lblS7').className = 'slbl ' + c(midB||latB);
+
+  // History
+  hist.push(bad ? 'bad' : 'ok');
+  if (hist.length > 40) hist.shift();
+  renderBars();
+
+  // Score
+  const pct = totalR > 0 ? Math.round(corrR/totalR*100) : 100;
+  $('stCorr').textContent = pct + '%';
+  updateScore(pct);
+}
+
+function setMetric(key, val) {
+  const isOk = val <= PRAG, isWarn = val <= PRAG*1.6;
+  $('v'+key).innerHTML = val + '<span class="m-unit">°</span>';
+  $('v'+key).className = 'm-val ' + (isOk?'ok':'bad');
+  const pct = Math.min(100,(val/(PRAG*3))*100);
+  const b = $('b'+key);
+  b.style.width = pct + '%';
+  b.className = 'm-bar ' + (isOk?'ok':isWarn?'warn':'bad');
+}
+
+function updateScore(pct) {
+  const circ = 150.8, off = circ - (pct/100)*circ;
+  const arc = $('arc');
+  arc.style.strokeDashoffset = off;
+  let col, desc;
+  if (pct>=85){ col='var(--green)'; desc='Postura ta este excelentă!'; }
+  else if(pct>=65){ col='var(--amber)'; desc='Bine, mai ai de îmbunătățit.'; }
+  else { col='var(--red)'; desc='Atenție! Postura necesită corecție.'; }
+  arc.style.stroke = col;
+  $('ringNum').textContent = pct + '%';
+  $('scoreDesc').textContent = desc;
+}
+
+function initBars() {
+  $('hBars').innerHTML = '';
+  for(let i=0;i<40;i++){
+    const b=document.createElement('div');
+    b.className='hb'; b.style.height='4px';
+    $('hBars').appendChild(b);
+  }
+}
+
+function renderBars() {
+  const bars = $('hBars').children;
+  for(let i=0;i<40;i++){
+    const di = i-(40-hist.length);
+    if(di<0){ bars[i].className='hb'; bars[i].style.height='4px'; continue; }
+    const v=hist[di], last=di===hist.length-1;
+    bars[i].className='hb '+(last?'active':v);
+    const h=v==='bad'?Math.floor(Math.random()*18+18):Math.floor(Math.random()*9+7);
+    bars[i].style.height=h+'px';
+  }
+}
+
+function tickTimer() {
+  if(!sessStart) return;
+  const e=Math.floor((Date.now()-sessStart)/1000);
+  $('stDur').textContent=Math.floor(e/60)+':'+String(e%60).padStart(2,'0');
+}
+
+function resetSess() {
+  totalR=0; corrR=0; alerts=0; badT=null; hist=[];
+  sessStart=Date.now();
+  $('stAl').textContent='0';
+  $('stCorr').textContent='0%';
+  $('ringNum').textContent='—';
+  $('arc').style.strokeDashoffset='150.8';
+  initBars();
+}
+
+let flashTO=null;
+function showFlash() {
+  const f=$('flash');
+  f.classList.add('show');
+  clearTimeout(flashTO);
+  flashTO=setTimeout(()=>f.classList.remove('show'),2800);
+}
+
+initBars();
+</script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js")}</script>
+</body>
+</html>
